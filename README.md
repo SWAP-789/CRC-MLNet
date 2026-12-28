@@ -1,5 +1,5 @@
 # CRC-MLNet
-### An Integrated Machine Learning and Bioinformatics Framework for Colorectal Cancer Biomarker Identification
+### A Hybrid Machine Learning Framework with Multi-Step Feature Selection for Identifying Key Biomarkers and Therapeutic Targets in Colorectal Cancer
 
 ## Overview
 
