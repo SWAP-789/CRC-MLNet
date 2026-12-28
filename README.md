@@ -77,17 +77,6 @@ All currently uploaded datasets, processed data, supplementary analysis results,
 
 Additional implementation scripts and experimental details may be included as they become available.
 
-## Citation
-
-If you use this repository or its associated resources in your research, please cite the corresponding research article:
-
-**Title:** [Insert research article title]
-
-**Authors:** [Insert author names]
-
-**Journal:** [Insert journal name]
-
-**DOI:** [Insert DOI, when available]
 
 ## Disclaimer
 
