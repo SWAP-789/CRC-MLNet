@@ -18,7 +18,7 @@ The repository contains the following datasets and supplementary materials:
 | File | Description |
 |---|---|
 | `After_combat.csv` | Gene expression dataset after ComBat batch-effect correction. |
-| `RMA.txt` | RMA-related normalized gene expression data. |
+| `RMA.txt` | RMA-related normalized gene expression analysis using R code. |
 | `Merged_ALL_dataset_common_gene_before_com...` | Merged dataset containing common genes before the relevant processing stage. |
 | `Merged_ALL_dataset_common_gene_after_com...` | Merged dataset containing common genes after the relevant processing stage. |
 
@@ -35,7 +35,7 @@ The repository contains the following datasets and supplementary materials:
 
 | File | Description |
 |---|---|
-| `WGCNA_txt.txt` | WGCNA-related analysis results. |
+| `WGCNA_txt.txt` | WGCNA-related analysis using R code. |
 | `WGCNA Gene Module Summary.csv` | Summary of identified gene co-expression modules. |
 
 ### 4. Gene Ontology (GO) Enrichment Analysis
@@ -44,16 +44,16 @@ The repository includes functional enrichment results across three major Gene On
 
 | File | Description |
 |---|---|
-| `GO_Biological_Process_2026_table.txt` | Biological Process (BP) enrichment results. |
-| `GO_Cellular_Component_2026_table.txt` | Cellular Component (CC) enrichment results. |
-| `GO_Molecular_Function_2026_table.txt` | Molecular Function (MF) enrichment results. |
-| `Go_plot.txt` | Data associated with GO enrichment visualization. |
+| `GO_Biological_Process_2026_table.txt` | Biological Process (BP) enrichment analysis using R. |
+| `GO_Cellular_Component_2026_table.txt` | Cellular Component (CC) enrichment analysis using R. |
+| `GO_Molecular_Function_2026_table.txt` | Molecular Function (MF) enrichment analysis using R. |
+| `Go_plot.txt` | Data associated with GO enrichment visualization analysis using R. |
 
 ### 5. Model Configuration and Computational Parameters
 
 | File | Description |
 |---|---|
-| `Model computational parameters.txt` | Computational parameters and model configuration details. |
+| `Model computational parameters.txt` | Computational parameters and model configuration analysis using R. |
 
 ## Research Workflow
 
