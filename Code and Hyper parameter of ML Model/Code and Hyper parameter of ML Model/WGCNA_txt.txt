@@ -1,0 +1,524 @@
+#STEP 1 — Working Directory Set
+
+setwd("E:/Dataset/Colorectal Cancer/raw tar file/All normalized/WGCNA")
+#check করো file আছে কিনা
+list.files()
+
+#STEP 2 — Packages Install & Load
+
+install.packages(c("WGCNA","data.table","ggplot2","tidyverse"))
+
+library(WGCNA)
+library(data.table)
+library(ggplot2)
+library(tidyverse)
+
+options(stringsAsFactors = FALSE)
+enableWGCNAThreads()
+
+#STEP 3 — Expression Data Load
+
+expr <- fread("Merged_ALL_dataset_common_gene_after_combat.csv",
+              data.table = FALSE)
+
+rownames(expr) <- expr[,1]
+expr <- expr[,-1]
+
+#check
+
+dim(expr)
+head(expr)
+
+#STEP 4 — Transpose Data (Important)
+
+datExpr <- t(expr)
+dim(datExpr)
+
+#STEP 5 — Quality Check
+
+gsg <- goodSamplesGenes(datExpr, verbose = 3)
+
+gsg$allOK
+
+#if false
+
+datExpr <- datExpr[gsg$goodSamples, gsg$goodGenes]
+
+#STEP 6 — Sample Clustering (Outlier Detection)
+
+# Sample clustering
+sampleTree <- hclust(dist(datExpr), method = "average")
+
+# Save high-resolution PDF
+pdf("Sample_clustering_clean.pdf", width=16, height=10)
+
+par(mar=c(10,4,4,2))   # margin increase
+
+plot(sampleTree,
+     main="Sample Clustering",
+     xlab="",
+     sub="",
+     cex=0.5,          # sample label size smaller
+     cex.main=2,
+     lwd=2,
+     hang=-1)
+
+dev.off()
+
+#STEP 7 — Variance Filtering (Recommended)
+
+gene_mad <- apply(datExpr,2,mad)
+
+threshold <- quantile(gene_mad,0.50)
+
+datExpr <- datExpr[,gene_mad > threshold]
+
+## threshold 0.50 means 50% cut off and check
+
+dim(datExpr)
+
+#STEP 8 — Soft Threshold Selection
+
+powers <- c(1:30)
+
+sft <- pickSoftThreshold(datExpr,
+                         powerVector=powers,
+                         networkType="signed",
+                         verbose=5)
+
+#it will select beta value
+
+#STEP 9 — Scale Free Topology Plot
+
+#####png file
+
+png("Scale_free_topology.png", width=4000, height=3000, res=600)
+
+plot(sft$fitIndices[,1],
+     -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     xlab="Soft Threshold",
+     ylab="Scale Free Topology Fit (R2)",
+     type="n")
+
+text(sft$fitIndices[,1],
+     -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     labels=powers)
+
+abline(h=0.8, col="red")
+
+dev.off()
+
+#### PDF file output
+
+pdf("Scale_free_topology.pdf", width=10, height=7)  # width & height in inches
+
+# Plot setup (empty plot first)
+plot(sft$fitIndices[,1],
+     -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     xlab="Soft Threshold (β)",
+     ylab="Scale Free Topology Fit (R²)",
+     type="n",
+     cex.lab=1.5,      # axis label size
+     cex.axis=1.3)     # axis tick size
+
+# Add power labels on the plot
+text(sft$fitIndices[,1],
+     -sign(sft$fitIndices[,3])*sft$fitIndices[,2],
+     labels=powers,
+     cex=1.2)           # label font size
+
+# Add horizontal line at R² = 0.8
+abline(h=0.8, col="red", lwd=2, lty=2)
+
+# Close PDF device
+dev.off()
+
+#STEP 10 — Mean Connectivity Plot
+
+##PDF format
+
+# High-quality PDF output for Mean Connectivity plot
+pdf("Mean_connectivity.pdf", width=10, height=7)  # width & height in inches
+
+# Plot setup (empty plot first)
+plot(sft$fitIndices[,1],                 # x = Soft threshold (β)
+     sft$fitIndices[,5],                 # y = Mean Connectivity
+     xlab="Soft Threshold (β)",
+     ylab="Mean Connectivity",
+     type="n",
+     cex.lab=1.5,    # axis label font size
+     cex.axis=1.3)   # axis tick font size
+
+# Add power labels on the plot
+text(sft$fitIndices[,1],
+     sft$fitIndices[,5],
+     labels=powers,
+     cex=1.2,        # label font size
+     col="blue",     # label color
+     font=2)         # bold font
+
+# Optional: add grid for readability
+grid(col="gray", lty=2, lwd=1)
+
+# Close PDF device
+dev.off()
+
+### PNG Format
+
+# High-resolution PNG output for Mean Connectivity plot
+png("Mean_connectivity.png",
+    width=4000,
+    height=3000,
+    res=600)   # 600 dpi for publication-quality
+
+# Plot setup (empty plot first)
+plot(sft$fitIndices[,1],                 # x = Soft threshold (β)
+     sft$fitIndices[,5],                 # y = Mean Connectivity
+     xlab="Soft Threshold (β)",
+     ylab="Mean Connectivity",
+     type="n",
+     cex.lab=2,    # axis label font size
+     cex.axis=1.6) # axis tick font size
+
+# Add power labels on the plot
+text(sft$fitIndices[,1],
+     sft$fitIndices[,5],
+     labels=powers,
+     cex=1.5,      # label font size
+     col="blue",   # label color
+     font=2)       # bold font
+
+# Optional: add grid for readability
+grid(col="gray", lty=2, lwd=1)
+
+# Close PNG device
+dev.off()
+
+
+# STEP 11 — Choose Soft Power
+
+softPower <- 15
+
+# R^2<=0.8 for which value of beta
+
+#STEP 12 — Adjacency Matrix
+
+adjacency <- adjacency(datExpr, power = softPower, type="signed")
+
+#STEP 13 — TOM Matrix
+
+# TOM calculation
+TOM <- TOMsimilarity(adjacency, TOMType="signed")
+
+# Dissimilarity
+dissTOM <- 1 - TOM
+
+#STEP 14 — Gene Clustering
+
+#Most beautiful WGCNA style plot (recommended)
+
+pdf("Gene_dendrogram_WGCNA_style.pdf", width=16, height=10)
+
+par(cex=0.6)
+plot(geneTree,
+     main="Gene clustering dendrogram",
+     xlab="",
+     sub="",
+     labels=FALSE,
+     hang=0.04)
+
+dev.off()
+
+# Clean PDF (vector quality – best for papers)
+
+pdf("Gene_dendrogram_clean.pdf",
+    width=16,
+    height=10)
+
+par(mar=c(5,4,4,2))
+
+plot(geneTree,
+     main="Gene Clustering Dendrogram",
+     xlab="",
+     sub="",
+     labels=FALSE,   # remove labels
+     hang=0.03,
+     lwd=2)
+
+dev.off()
+
+
+#Clean PNG (high resolution)
+
+# Gene hierarchical clustering
+geneTree <- hclust(as.dist(dissTOM), method="average")
+
+# High quality PNG
+png("Gene_dendrogram_clean.png",
+    width = 5000,
+    height = 3500,
+    res = 600)
+
+par(mar=c(5,4,4,2))
+
+plot(geneTree,
+     main="Gene Clustering Dendrogram",
+     xlab="",
+     sub="",
+     labels=FALSE,   # remove gene labels
+     hang=0.03,
+     lwd=2)
+
+dev.off()
+
+#STEP 15 — Module Detection
+
+# Install if not already installed
+install.packages("dynamicTreeCut")
+
+# Load the package
+library(dynamicTreeCut)
+
+dynamicMods <- cutreeDynamic(
+  dendro = geneTree,
+  distM = dissTOM,
+  deepSplit = 2,
+  pamRespectsDendro = FALSE,
+  minClusterSize = 30
+)
+
+#STEP 16 — Module Colors
+
+# Install if not already installed
+install.packages("WGCNA")
+
+# Load the package
+library(WGCNA)
+
+dynamicColors <- labels2colors(dynamicMods)
+
+table(dynamicColors)
+
+#STEP 17 — Module Plot
+
+#### BEST PNG
+
+# High-resolution PNG
+png("Module_colors_high_quality.png",
+    width = 6000,
+    height = 4000,
+    res = 600)
+
+par(mar = c(5,4,4,2))
+
+plotDendroAndColors(
+  geneTree,
+  dynamicColors,
+  "Module colors",
+  dendroLabels = FALSE,
+  hang = 0.03,
+  addGuide = TRUE,
+  guideHang = 0.05,
+  cex.rowText = 1.2
+)
+
+dev.off()
+
+### BEST PDF
+
+# Vector PDF (best quality)
+pdf("Module_colors_high_quality.pdf",
+    width = 18,
+    height = 12)
+
+par(mar = c(5,4,4,2))
+
+plotDendroAndColors(
+  geneTree,
+  dynamicColors,
+  "Module colors",
+  dendroLabels = FALSE,
+  hang = 0.03,
+  addGuide = TRUE,
+  guideHang = 0.05,
+  cex.rowText = 1.2
+)
+
+dev.off()
+
+#STEP 18 — Module Eigengene
+
+MEList <- moduleEigengenes(datExpr,
+                           colors=dynamicColors)
+
+MEs <- MEList$eigengenes
+
+#STEP 18.5: Merge Similar Modules
+
+# Calculate dissimilarity of module eigengenes
+MEDiss <- 1 - cor(MEs)
+
+# Cluster module eigengenes
+METree <- hclust(as.dist(MEDiss), method = "average")
+
+# High-resolution PNG
+png("Module_Eigengene_Dendrogram.png",
+    width = 4000, height = 3000, res = 600)
+
+# Plot dendrogram
+plot(METree,
+     main = "Clustering of Module Eigengenes",
+     xlab = "",
+     sub = "",
+     cex.main = 2.5,  # title font size
+     cex.lab = 1.5,   # axis label size
+     cex.axis = 1.2,  # axis tick size
+     lwd = 2)         # line width
+
+# Cut line for merging modules
+abline(h = 0.25, col = "red", lwd = 2, lty = 2)  # dashed red line
+
+dev.off()
+
+# PDF output (vector, zoomable)
+pdf("Module_Eigengene_Dendrogram.pdf", width = 12, height = 8)
+
+plot(METree,
+     main = "Clustering of Module Eigengenes",
+     xlab = "",
+     sub = "",
+     cex.main = 2.5,  # title font size
+     cex.lab = 1.5,   # axis label size
+     cex.axis = 1.2,  # axis tick size
+     lwd = 2)         # line width
+
+# Cut line for merging modules
+abline(h = 0.25, col = "red", lwd = 2, lty = 2)  # dashed red line
+
+dev.off()
+
+
+#STEP 19: Eigengene Clustering
+
+# After dynamic tree cut
+dynamicColors <- labels2colors(dynamicMods)
+
+MEList <- moduleEigengenes(datExpr, colors = dynamicColors)
+MEs <- MEList$eigengenes
+
+merge <- mergeCloseModules(datExpr, dynamicColors, cutHeight = 0.25, verbose = 3)
+mergedColors <- merge$colors      # final module colors
+mergedMEs <- merge$newMEs         # final module eigengenes
+
+# -------------------------------
+# High-quality dendrogram for merged module eigengenes
+# -------------------------------
+
+# Hierarchical clustering
+METree2 <- hclust(dist(mergedMEs), method = "average")
+
+# File names
+png_file <- "Merged_Module_Eigengene_Clustering.png"
+pdf_file <- "Merged_Module_Eigengene_Clustering.pdf"
+
+# Parameters to improve readability
+label_cex <- 0.7       # Label size
+line_width <- 2        # Branch width
+plot_height <- 3000
+plot_width <- 4000
+plot_res <- 600
+
+# Function to plot dendrogram (so we can use for both PNG and PDF)
+plot_dendro <- function(file, type = c("png","pdf")){
+  type <- match.arg(type)
+  if(type=="png"){
+    png(file, width = plot_width, height = plot_height, res = plot_res)
+  } else {
+    pdf(file, width = 14, height = 10)  # PDF size in inches
+  }
+ 
+  par(mar=c(10,5,5,2))  # Bottom margin bigger for x labels
+  plot(METree2,
+       main="Clustering of Merged Module Eigengenes",
+       xlab="Samples",
+       sub="",
+       cex.main=2,
+       cex.lab=1.5,
+       cex.axis=1.2,
+       cex=label_cex,    # label size
+       lwd=line_width,   # branch width
+       las=2)            # rotate x labels vertically
+ 
+  # Optional: add colored rectangles to show module clusters
+  # cutHeight <- 0.25
+  # rect.hclust(METree2, k = NULL, h = cutHeight, border="red")
+ 
+  dev.off()
+}
+
+# Plot both PNG and PDF
+plot_dendro(png_file, "png")
+plot_dendro(pdf_file, "pdf")
+
+
+#STEP 19.5: Module-Trait Relationship + Heatmap
+
+traitData <- read.csv("trait_cancer.csv", row.names = 1)
+
+install.packages("pheatmap")
+
+library(pheatmap)
+
+# Ensure traitData rows match datExpr
+traitData <- traitData[match(rownames(datExpr), rownames(traitData)), ]
+
+# Calculate correlation & p-value
+moduleTraitCor <- cor(mergedMEs, traitData, use="p")
+moduleTraitPvalue <- corPvalueStudent(moduleTraitCor, nSamples = nrow(datExpr))
+
+# Round correlation for display
+corMatRound <- round(moduleTraitCor, 2)
+
+# High-resolution PNG
+png("Module_Trait_Heatmap.png",
+    width = 4000, height = 3000, res = 600)
+
+pheatmap(corMatRound,
+         display_numbers = TRUE,
+         number_format = "%.2f",
+         cluster_rows = FALSE,
+         cluster_cols = FALSE,
+         main = "Module-Trait Relationships (Cancer vs Normal)",
+         fontsize = 16,
+         fontsize_number = 14,
+         color = colorRampPalette(c("blue", "white", "red"))(50))
+
+dev.off()
+
+#### PDF
+
+pdf("Module_Trait_Heatmap.pdf",
+    width = 12, height = 8)
+
+pheatmap(corMatRound,
+         display_numbers = TRUE,
+         number_format = "%.2f",
+         cluster_rows = FALSE,
+         cluster_cols = FALSE,
+         main = "Module-Trait Relationships (Cancer vs Normal)",
+         fontsize = 16,
+         fontsize_number = 14,
+         color = colorRampPalette(c("blue", "white", "red"))(50))
+
+dev.off()
+
+#STEP 20: Export Module Genes
+
+modules <- unique(mergedColors)
+
+for(module in modules){
+  genes <- colnames(datExpr)[mergedColors == module]
+  write.csv(genes,
+            paste0("module_", module, "_genes.csv"),
+            row.names = FALSE)
+}
